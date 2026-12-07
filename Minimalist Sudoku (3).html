@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b" id="meta-theme-color">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Sudoku">
+    <title>SUDOKU // MINIMAL</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Crect x='96' y='96' width='320' height='320' rx='28' fill='none' stroke='%23f4f4f5' stroke-width='18'/%3E%3Cline x1='202' y1='96' x2='202' y2='416' stroke='%2371717a' stroke-width='10'/%3E%3Cline x1='310' y1='96' x2='310' y2='416' stroke='%2371717a' stroke-width='10'/%3E%3Cline x1='96' y1='202' x2='416' y2='202' stroke='%2371717a' stroke-width='10'/%3E%3Cline x1='96' y1='310' x2='416' y2='310' stroke='%2371717a' stroke-width='10'/%3E%3Ctext x='256' y='278' font-family='sans-serif' font-size='68' font-weight='700' fill='%2360a5fa' text-anchor='middle'%3E9%3C/text%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Theme Variables for Minimalist Palettes */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f4f4f5;
+            --bg-tertiary: #e4e4e7;
+            --text-primary: #18181b;
+            --text-secondary: #71717a;
+            --text-given: #18181b;
+            --text-user: #2563eb;
+            --text-error: #ef4444;
+            --border-light: #e4e4e7;
+            --border-heavy: #3f3f46;
+            --cell-selected: #dbeafe;
+            --cell-related: #f4f4f5;
+            --cell-same-num: #bfdbfe;
+            --accent: #18181b;
+            --accent-text: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #09090b;
+            --bg-secondary: #18181b;
+            --bg-tertiary: #27272a;
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-given: #f4f4f5;
+            --text-user: #60a5fa;
+            --text-error: #f87171;
+            --border-light: #27272a;
+            --border-heavy: #71717a;
+            --cell-selected: #1e3a8a;
+            --cell-related: #18181b;
+            --cell-same-num: #1d4ed8;
+            --accent: #f4f4f5;
+            --accent-text: #09090b;
+        }
+
+        /* Unlockable Accent Themes */
+        [data-palette="sage"] {
+            --text-user: #059669;
+            --cell-selected: #d1fae5;
+            --cell-same-num: #a7f3d0;
+            --accent: #065f46;
+            --accent-text: #ffffff;
+        }
+        [data-theme="dark"][data-palette="sage"] {
+            --text-user: #34d399;
+            --cell-selected: #064e3b;
+            --cell-same-num: #047857;
+            --accent: #34d399;
+            --accent-text: #09090b;
+        }
+
+        [data-palette="amber"] {
+            --text-user: #d97706;
+            --cell-selected: #fef3c7;
+            --cell-same-num: #fde68a;
+            --accent: #b45309;
+            --accent-text: #ffffff;
+        }
+        [data-theme="dark"][data-palette="amber"] {
+            --text-user: #fbbf24;
+            --cell-selected: #78350f;
+            --cell-same-num: #b45309;
+            --accent: #fbbf24;
+            --accent-text: #09090b;
+        }
+
+        [data-palette="rose"] {
+            --text-user: #e11d48;
+            --cell-selected: #ffe4e6;
+            --cell-same-num: #fecdd3;
+            --accent: #be123c;
+            --accent-text: #ffffff;
+        }
+        [data-theme="dark"][data-palette="rose"] {
+            --text-user: #fb7185;
+            --cell-selected: #881337;
+            --cell-same-num: #be123c;
+            --accent: #fb7185;
+            --accent-text: #09090b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, color 0.25s ease;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Sudoku Grid Styling */
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            border: 2px solid var(--border-heavy);
+            background-color: var(--bg-primary);
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .sudoku-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+            aspect-ratio: 1 / 1;
+        }
+
+        /* Thicker 3x3 Box Borders */
+        .sudoku-cell:nth-child(3n) {
+            border-right: 2px solid var(--border-heavy);
+        }
+        .sudoku-cell:nth-child(9n) {
+            border-right: none;
+        }
+        .sudoku-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid var(--border-heavy);
+        }
+        .sudoku-cell:nth-child(n+73) {
+            border-bottom: none;
+        }
+
+        /* Cell States */
+        .cell-related {
+            background-color: var(--cell-related);
+        }
+        .cell-same-num {
+            background-color: var(--cell-same-num);
+        }
+        .cell-selected {
+            background-color: var(--cell-selected) !important;
+        }
+        .cell-error-bg {
+            background-color: rgba(239, 68, 68, 0.18) !important;
+        }
+
+        .cell-value {
+            font-size: clamp(1.15rem, 5vw, 1.55rem);
+            line-height: 1;
+        }
+        .cell-given {
+            font-weight: 600;
+            color: var(--text-given);
+        }
+        .cell-user {
+            font-weight: 500;
+            color: var(--text-user);
+        }
+        .cell-error-text {
+            color: var(--text-error) !important;
+        }
+
+        /* Pencil Notes 3x3 Subgrid */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+        }
+        .note-num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.5rem, 2.1vw, 0.68rem);
+            line-height: 1;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Subtle animations */
+        @keyframes pop {
+            0% { transform: scale(0.82); }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.18s ease-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .animate-shake {
+            animation: shake 0.25s ease-in-out;
+        }
+
+        @keyframes victoryPulse {
+            0% { transform: scale(1); background-color: var(--cell-selected); }
+            50% { transform: scale(1.12); background-color: var(--accent); color: var(--accent-text); }
+            100% { transform: scale(1); }
+        }
+        .animate-victory-cell {
+            animation: victoryPulse 0.55s ease-out;
+        }
+
+        /* Custom UI Elements */
+        .btn-surface {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+        }
+        .btn-surface:active {
+            transform: scale(0.97);
+        }
+        .btn-accent {
+            background-color: var(--accent);
+            color: var(--accent-text);
+        }
+        .btn-accent:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- ==================== MAIN MENU SCREEN ==================== -->
+    <div id="menu-screen" class="flex-1 flex flex-col max-w-md w-full mx-auto px-5 py-6 justify-between">
+        <!-- Top Header: Theme Toggle & Points -->
+        <header class="flex items-center justify-between">
+            <button onclick="toggleDarkMode()" aria-label="Toggle Dark Mode" class="btn-surface p-3 rounded-2xl flex items-center gap-2 transition">
+                <svg id="theme-icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                </svg>
+                <svg id="theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <button id="install-app-btn" onclick="triggerAppInstall()" class="hidden btn-accent px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 text-xs font-semibold transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+                    </svg>
+                    <span>Install App</span>
+                </button>
+
+                <button onclick="openShopModal()" class="btn-surface px-4 py-2.5 rounded-2xl flex items-center gap-2 text-sm font-medium">
+                    <span class="text-amber-500">✦</span>
+                    <span id="menu-points" class="mono font-semibold">0</span>
+                    <span class="opacity-60 text-xs">PTS</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Center Title & Rank Progress -->
+        <main class="my-auto py-6">
+            <div class="text-center mb-8">
+                <p class="text-xs uppercase tracking-[0.28em] opacity-50 mb-2">Procedural Logic</p>
+                <h1 class="text-4xl font-light tracking-tight">SUDOKU</h1>
+            </div>
+
+            <!-- Rank Progress Card -->
+            <div class="btn-surface rounded-2xl p-4 mb-6">
+                <div class="flex justify-between items-baseline mb-2">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider opacity-60 block">Current Rank</span>
+                        <span id="rank-title" class="text-base font-semibold">Novice</span>
+                    </div>
+                    <span id="rank-xp-text" class="mono text-xs opacity-70">0 / 300 XP</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--bg-tertiary);">
+                    <div id="rank-progress-bar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--accent);"></div>
+                </div>
+            </div>
+
+            <!-- Resume Saved Game Button (Shown only if active game exists) -->
+            <div id="resume-container" class="hidden mb-4">
+                <button onclick="resumeSavedGame()" class="btn-accent w-full py-4 px-5 rounded-2xl flex items-center justify-between font-medium shadow-sm transition">
+                    <div class="text-left">
+                        <div class="text-sm font-semibold">Continue Game</div>
+                        <div id="resume-meta" class="text-xs opacity-80 mono mt-0.5">Medium • 02:14</div>
+                    </div>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M5 12h14M12 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Difficulty Selection -->
+            <div class="space-y-2.5">
+                <p class="text-xs uppercase tracking-wider opacity-50 px-1">New Game</p>
+                
+                <button onclick="startNewGame('easy')" class="btn-surface w-full p-4 rounded-2xl flex items-center justify-between transition">
+                    <div class="text-left">
+                        <div class="font-medium text-sm">Easy</div>
+                        <div class="text-xs opacity-60 mt-0.5">5 Mistakes Allowed • +100 PTS</div>
+                    </div>
+                    <span class="mono text-xs px-2.5 py-1 rounded-lg" style="background-color: var(--bg-tertiary);">I</span>
+                </button>
+
+                <button onclick="startNewGame('medium')" class="btn-surface w-full p-4 rounded-2xl flex items-center justify-between transition">
+                    <div class="text-left">
+                        <div class="font-medium text-sm">Medium</div>
+                        <div class="text-xs opacity-60 mt-0.5">3 Mistakes Allowed • +200 PTS</div>
+                    </div>
+                    <span class="mono text-xs px-2.5 py-1 rounded-lg" style="background-color: var(--bg-tertiary);">II</span>
+                </button>
+
+                <button onclick="startNewGame('hard')" class="btn-surface w-full p-4 rounded-2xl flex items-center justify-between transition">
+                    <div class="text-left">
+                        <div class="font-medium text-sm">Hard</div>
+                        <div class="text-xs opacity-60 mt-0.5">2 Mistakes Allowed • +350 PTS</div>
+                    </div>
+                    <span class="mono text-xs px-2.5 py-1 rounded-lg" style="background-color: var(--bg-tertiary);">III</span>
+                </button>
+
+                <button onclick="startNewGame('expert')" class="btn-surface w-full p-4 rounded-2xl flex items-center justify-between transition">
+                    <div class="text-left">
+                        <div class="font-medium text-sm">Expert</div>
+                        <div class="text-xs opacity-60 mt-0.5">1 Mistake Allowed • +500 PTS</div>
+                    </div>
+                    <span class="mono text-xs px-2.5 py-1 rounded-lg" style="background-color: var(--bg-tertiary);">IV</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- Footer: Rewards & Stats Button -->
+        <footer class="flex gap-3">
+            <button onclick="openShopModal()" class="btn-surface flex-1 py-3.5 rounded-2xl text-sm font-medium flex items-center justify-center gap-2 transition">
+                <span>Themes & Perks</span>
+            </button>
+            <button onclick="openStatsModal()" class="btn-surface py-3.5 px-4 rounded-2xl text-sm font-medium flex items-center justify-center transition" aria-label="Statistics">
+                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 20V10M12 20V4M6 20v-6"></path>
+                </svg>
+            </button>
+        </footer>
+    </div>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <div id="game-screen" class="hidden flex-1 flex flex-col max-w-md w-full mx-auto px-4 py-4 justify-between">
+        <!-- Top Game Header -->
+        <header class="flex items-center justify-between mb-2">
+            <button onclick="returnToMenu()" class="btn-surface p-2.5 rounded-xl flex items-center gap-1.5 text-xs font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M15 18l-6-6 6-6"></path>
+                </svg>
+                <span>Menu</span>
+            </button>
+
+            <div class="text-center">
+                <span id="game-difficulty-label" class="text-xs uppercase tracking-widest opacity-60 font-medium">MEDIUM</span>
+            </div>
+
+            <button onclick="toggleDarkMode()" aria-label="Toggle Dark Mode" class="btn-surface p-2.5 rounded-xl">
+                <svg id="game-theme-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                </svg>
+                <svg id="game-theme-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Status Bar: Mistakes, Shield Indicator, Timer -->
+        <div class="flex items-center justify-between px-1 py-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="opacity-60">Mistakes:</span>
+                <span id="mistakes-display" class="mono font-semibold">0 / 3</span>
+                <span id="shield-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    SHIELD ACTIVE
+                </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="mono opacity-70" id="timer-display">00:00</span>
+                <button onclick="togglePause()" id="pause-btn" class="p-1.5 rounded-lg opacity-70 hover:opacity-100" aria-label="Pause">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="6" y="4" width="4" height="16"></rect>
+                        <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Board Container -->
+        <div class="relative my-auto py-1">
+            <div id="sudoku-board" class="sudoku-grid shadow-sm"></div>
+
+            <!-- Pause Overlay -->
+            <div id="pause-overlay" class="hidden absolute inset-0 rounded-xl flex flex-col items-center justify-center backdrop-blur-md" style="background-color: rgba(128,128,128,0.12);">
+                <p class="text-lg font-medium tracking-wide mb-4">Game Paused</p>
+                <button onclick="togglePause()" class="btn-accent px-6 py-3 rounded-xl text-sm font-medium">Resume</button>
+            </div>
+        </div>
+
+        <!-- Controls & Number Pad -->
+        <div class="mt-2 space-y-3">
+            <!-- Action Toolbar -->
+            <div class="grid grid-cols-4 gap-2">
+                <button onclick="undoMove()" class="btn-surface py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M3 7v6h6"></path>
+                        <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                    </svg>
+                    <span class="text-[11px] font-medium">Undo</span>
+                </button>
+
+                <button onclick="eraseCell()" class="btn-surface py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M20 20H7L3 16C2.5 15.5 2.5 14.5 3 14L13 4C13.5 3.5 14.5 3.5 15 4L21 10C21.5 10.5 21.5 11.5 21 12L13 20"></path>
+                    </svg>
+                    <span class="text-[11px] font-medium">Erase</span>
+                </button>
+
+                <button onclick="toggleNotesMode()" id="notes-btn" class="btn-surface py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 relative transition">
+                    <span id="notes-badge" class="absolute top-1.5 right-2 text-[9px] mono font-bold px-1 rounded opacity-60">OFF</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span class="text-[11px] font-medium">Notes</span>
+                </button>
+
+                <button onclick="useHint()" class="btn-surface py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 relative transition">
+                    <span id="hint-count-badge" class="absolute top-1.5 right-2 text-[10px] mono font-bold">0</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+                    </svg>
+                    <span class="text-[11px] font-medium">Hint</span>
+                </button>
+            </div>
+
+            <!-- 1-9 Number Pad (Cell-First Input) -->
+            <div id="numpad" class="grid grid-cols-9 gap-1.5">
+                <!-- Populated dynamically with remaining counts -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== REWARDS & SHOP MODAL ==================== -->
+    <div id="shop-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+        <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[88vh] overflow-y-auto shadow-xl" style="background-color: var(--bg-primary); border: 1px solid var(--border-light);">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h2 class="text-lg font-semibold">Rewards & Themes</h2>
+                    <p class="text-xs opacity-60">Spend points on minimalist palettes & perks</p>
+                </div>
+                <button onclick="closeShopModal()" class="btn-surface p-2 rounded-xl">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Points Balance Banner -->
+            <div class="btn-surface rounded-2xl p-3.5 mb-5 flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider opacity-70">Available Balance</span>
+                <span class="mono font-bold text-base"><span class="text-amber-500">✦</span> <span id="shop-points">0</span> PTS</span>
+            </div>
+
+            <!-- Power-ups Section -->
+            <h3 class="text-xs uppercase tracking-wider opacity-50 mb-2.5">Consumable Perks</h3>
+            <div class="space-y-2.5 mb-6">
+                <div class="btn-surface p-3.5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-medium">Smart Hint <span class="mono text-xs opacity-60" id="shop-hints-owned">(Owned: 0)</span></div>
+                        <div class="text-xs opacity-60">Reveals the selected cell accurately</div>
+                    </div>
+                    <button onclick="buyItem('hint', 75)" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-semibold mono">75 PTS</button>
+                </div>
+
+                <div class="btn-surface p-3.5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-medium">Mistake Shield <span class="mono text-xs opacity-60" id="shop-shields-owned">(Owned: 0)</span></div>
+                        <div class="text-xs opacity-60">Blocks your next mistake automatically</div>
+                    </div>
+                    <button onclick="buyItem('shield', 120)" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-semibold mono">120 PTS</button>
+                </div>
+            </div>
+
+            <!-- Minimalist Accent Palettes -->
+            <h3 class="text-xs uppercase tracking-wider opacity-50 mb-2.5">Accent Palettes</h3>
+            <div id="palette-list" class="space-y-2.5">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== STATS MODAL ==================== -->
+    <div id="stats-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+        <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-xl" style="background-color: var(--bg-primary); border: 1px solid var(--border-light);">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-semibold">Statistics</h2>
+                <button onclick="closeStatsModal()" class="btn-surface p-2 rounded-xl">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="btn-surface p-4 rounded-2xl">
+                    <div class="text-xs opacity-60">Puzzles Solved</div>
+                    <div id="stat-wins" class="mono text-2xl font-semibold mt-1">0</div>
+                </div>
+                <div class="btn-surface p-4 rounded-2xl">
+                    <div class="text-xs opacity-60">Total XP Earned</div>
+                    <div id="stat-xp" class="mono text-2xl font-semibold mt-1">0</div>
+                </div>
+                <div class="btn-surface p-4 rounded-2xl">
+                    <div class="text-xs opacity-60">Win Streak</div>
+                    <div id="stat-streak" class="mono text-2xl font-semibold mt-1">0</div>
+                </div>
+                <div class="btn-surface p-4 rounded-2xl">
+                    <div class="text-xs opacity-60">Best Time</div>
+                    <div id="stat-best-time" class="mono text-2xl font-semibold mt-1">--:--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VICTORY / GAME OVER MODAL ==================== -->
+    <div id="endgame-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-5">
+        <div class="w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl" style="background-color: var(--bg-primary); border: 1px solid var(--border-light);">
+            <div id="endgame-icon" class="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center text-xl btn-surface">
+                ✦
+            </div>
+            <h2 id="endgame-title" class="text-2xl font-semibold mb-1">Puzzle Complete</h2>
+            <p id="endgame-subtitle" class="text-xs opacity-60 mb-5">Clean logic. Zero wasted moves.</p>
+
+            <div id="endgame-rewards" class="btn-surface rounded-2xl p-4 mb-6 space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="opacity-70">Time</span>
+                    <span id="endgame-time" class="mono font-medium">03:12</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="opacity-70">Points Earned</span>
+                    <span id="endgame-points" class="mono font-semibold text-amber-500">+200 PTS</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="opacity-70">Rank XP</span>
+                    <span id="endgame-xp" class="mono font-medium">+200 XP</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="endgame-primary-btn" onclick="playAgainSameDifficulty()" class="btn-accent w-full py-3.5 rounded-2xl text-sm font-semibold">
+                    Play Next Puzzle
+                </button>
+                <button onclick="closeEndgameToMenu()" class="btn-surface w-full py-3.5 rounded-2xl text-sm font-medium">
+                    Main Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-text" class="px-4 py-2.5 rounded-full text-xs font-medium shadow-lg mono" style="background-color: var(--accent); color: var(--accent-text);">
+            Notification
+        </div>
+    </div>
+
+    <!-- Party Confetti Canvas -->
+    <canvas id="party-canvas" class="fixed inset-0 z-[60] pointer-events-none hidden"></canvas>
+
+    <script>
+        /* ==========================================================================
+           0. SERVICE WORKER REGISTRATION FOR NATIVE ANDROID WEBAAPK INSTALL
+           ========================================================================== */
+        let deferredInstallPrompt = null;
+
+        function initPWA() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('install-app-btn');
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const installBtn = document.getElementById('install-app-btn');
+            if (installBtn) installBtn.classList.add('hidden');
+            showToast('App Installed!');
+        });
+
+        async function triggerAppInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                document.getElementById('install-app-btn').classList.add('hidden');
+            }
+        }
+
+        /* ==========================================================================
+           1. CONFIGURATION & PERSISTENT STATE
+           ========================================================================== */
+        const DIFFICULTIES = {
+            easy:   { label: 'Easy',   clues: 44, maxMistakes: 5, basePoints: 100 },
+            medium: { label: 'Medium', clues: 36, maxMistakes: 3, basePoints: 200 },
+            hard:   { label: 'Hard',   clues: 30, maxMistakes: 2, basePoints: 350 },
+            expert: { label: 'Expert', clues: 25, maxMistakes: 1, basePoints: 500 }
+        };
+
+        const RANKS = [
+            { name: 'Novice',       minXp: 0 },
+            { name: 'Apprentice',   minXp: 300 },
+            { name: 'Thinker',      minXp: 800 },
+            { name: 'Strategist',   minXp: 1600 },
+            { name: 'Master',       minXp: 3000 },
+            { name: 'Grandmaster',  minXp: 5000 }
+        ];
+
+        const PALETTES = [
+            { id: 'default', name: 'Classic Monochrome & Cobalt', cost: 0,   swatch: '#2563eb' },
+            { id: 'sage',    name: 'Zen Sage',                    cost: 250, swatch: '#059669' },
+            { id: 'amber',   name: 'Warm Amber',                  cost: 400, swatch: '#d97706' },
+            { id: 'rose',    name: 'Minimal Rose',                cost: 600, swatch: '#e11d48' }
+        ];
+
+        const STORAGE_KEY = 'minimal_sudoku_save_v1';
+
+        let userProfile = {
+            darkMode: true,
+            points: 0,
+            xp: 0,
+            wins: 0,
+            streak: 0,
+            bestTime: null,
+            hints: 2,
+            shields: 1,
+            unlockedPalettes: ['default'],
+            activePalette: 'default',
+            activeGame: null
+        };
+
+        let gameState = null;
+        let timerInterval = null;
+
+        /* ==========================================================================
+           2. INITIALIZATION & STORAGE
+           ========================================================================== */
+        function loadProfile() {
+            initPWA();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    userProfile = { ...userProfile, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Could not load saved profile:', e);
+            }
+            applyTheme();
+            updateMenuUI();
+        }
+
+        function saveProfile() {
+            try {
+                userProfile.activeGame = gameState;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(userProfile));
+            } catch (e) {
+                console.warn('Could not save profile:', e);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            text.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        /* ==========================================================================
+           3. THEME & PALETTE MANAGEMENT
+           ========================================================================== */
+        function toggleDarkMode() {
+            userProfile.darkMode = !userProfile.darkMode;
+            applyTheme();
+            saveProfile();
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const metaTheme = document.getElementById('meta-theme-color');
+            if (userProfile.darkMode) {
+                html.setAttribute('data-theme', 'dark');
+                metaTheme.setAttribute('content', '#09090b');
+                document.getElementById('theme-icon-sun').classList.remove('hidden');
+                document.getElementById('theme-icon-moon').classList.add('hidden');
+                document.getElementById('game-theme-sun').classList.remove('hidden');
+                document.getElementById('game-theme-moon').classList.add('hidden');
+            } else {
+                html.removeAttribute('data-theme');
+                metaTheme.setAttribute('content', '#ffffff');
+                document.getElementById('theme-icon-sun').classList.add('hidden');
+                document.getElementById('theme-icon-moon').classList.remove('hidden');
+                document.getElementById('game-theme-sun').classList.add('hidden');
+                document.getElementById('game-theme-moon').classList.remove('hidden');
+            }
+            html.setAttribute('data-palette', userProfile.activePalette || 'default');
+        }
+
+        /* ==========================================================================
+           4. PROCEDURAL SUDOKU GENERATOR (UNIQUE SOLUTION GUARANTEED)
+           ========================================================================== */
+        function generateProceduralSudoku(targetClues) {
+            const board = Array.from({ length: 9 }, () => Array(9).fill(0));
+
+            function isValid(grid, r, c, num) {
+                for (let i = 0; i < 9; i++) {
+                    if (grid[r][i] === num || grid[i][c] === num) return false;
+                }
+                const boxR = Math.floor(r / 3) * 3;
+                const boxC = Math.floor(c / 3) * 3;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (grid[boxR + i][boxC + j] === num) return false;
+                    }
+                }
+                return true;
+            }
+
+            function shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            for (let box = 0; box < 9; box += 3) {
+                const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                let idx = 0;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        board[box + i][box + j] = nums[idx++];
+                    }
+                }
+            }
+
+            function fillBoard(grid) {
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (grid[r][c] === 0) {
+                            const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                            for (const num of nums) {
+                                if (isValid(grid, r, c, num)) {
+                                    grid[r][c] = num;
+                                    if (fillBoard(grid)) return true;
+                                    grid[r][c] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            fillBoard(board);
+            const solution = board.map(row => [...row]);
+
+            function countSolutions(grid, limit = 2) {
+                let bestR = -1, bestC = -1, bestCandidates = null;
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (grid[r][c] === 0) {
+                            const candidates = [];
+                            for (let num = 1; num <= 9; num++) {
+                                if (isValid(grid, r, c, num)) candidates.push(num);
+                            }
+                            if (candidates.length === 0) return 0;
+                            if (!bestCandidates || candidates.length < bestCandidates.length) {
+                                bestR = r;
+                                bestC = c;
+                                bestCandidates = candidates;
+                            }
+                        }
+                    }
+                }
+                if (bestR === -1) return 1;
+
+                let total = 0;
+                for (const num of bestCandidates) {
+                    grid[bestR][bestC] = num;
+                    total += countSolutions(grid, limit);
+                    grid[bestR][bestC] = 0;
+                    if (total >= limit) return total;
+                }
+                return total;
+            }
+
+            const puzzle = solution.map(row => [...row]);
+            const positions = shuffle(Array.from({ length: 81 }, (_, i) => i));
+            let cluesRemaining = 81;
+
+            for (const pos of positions) {
+                if (cluesRemaining <= targetClues) break;
+                const r = Math.floor(pos / 9);
+                const c = pos % 9;
+                const backup = puzzle[r][c];
+                puzzle[r][c] = 0;
+
+                const copy = puzzle.map(row => [...row]);
+                if (countSolutions(copy, 2) !== 1) {
+                    puzzle[r][c] = backup;
+                } else {
+                    cluesRemaining--;
+                }
+            }
+
+            return { puzzle, solution };
+        }
+
+        /* ==========================================================================
+           5. GAME FLOW & STATE MANAGEMENT
+           ========================================================================== */
+        function startNewGame(diffKey) {
+            const config = DIFFICULTIES[diffKey];
+            const { puzzle, solution } = generateProceduralSudoku(config.clues);
+
+            gameState = {
+                difficulty: diffKey,
+                solution: solution,
+                initial: puzzle.map(row => [...row]),
+                board: puzzle.map(row => [...row]),
+                notes: Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])),
+                selected: { r: 4, c: 4 },
+                notesMode: false,
+                mistakes: 0,
+                maxMistakes: config.maxMistakes,
+                shieldActive: userProfile.shields > 0,
+                seconds: 0,
+                paused: false,
+                history: []
+            };
+
+            if (gameState.shieldActive) {
+                userProfile.shields--;
+                showToast('Mistake Shield Equipped');
+            }
+
+            saveProfile();
+            showGameScreen();
+        }
+
+        function resumeSavedGame() {
+            if (!userProfile.activeGame) return;
+            gameState = userProfile.activeGame;
+            gameState.paused = false;
+            showGameScreen();
+        }
+
+        function showGameScreen() {
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('pause-overlay').classList.add('hidden');
+
+            document.getElementById('game-difficulty-label').textContent = DIFFICULTIES[gameState.difficulty].label.toUpperCase();
+            updateNotesButtonUI();
+            updateShieldUI();
+            renderBoard();
+            renderNumpad();
+            updateStatusHeader();
+            startTimer();
+        }
+
+        function returnToMenu() {
+            stopTimer();
+            saveProfile();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            updateMenuUI();
+        }
+
+        function startTimer() {
+            stopTimer();
+            timerInterval = setInterval(() => {
+                if (!gameState || gameState.paused) return;
+                gameState.seconds++;
+                document.getElementById('timer-display').textContent = formatTime(gameState.seconds);
+                if (gameState.seconds % 5 === 0) saveProfile();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function togglePause() {
+            if (!gameState) return;
+            gameState.paused = !gameState.paused;
+            const overlay = document.getElementById('pause-overlay');
+            if (gameState.paused) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        /* ==========================================================================
+           6. BOARD RENDERING & CELL-FIRST INTERACTIONS
+           ========================================================================== */
+        function renderBoard() {
+            const boardEl = document.getElementById('sudoku-board');
+            boardEl.innerHTML = '';
+
+            const sel = gameState.selected;
+            const selectedVal = sel ? gameState.board[sel.r][sel.c] : 0;
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'sudoku-cell';
+
+                    const val = gameState.board[r][c];
+                    const isGiven = gameState.initial[r][c] !== 0;
+                    const isSelected = sel && sel.r === r && sel.c === c;
+
+                    if (sel && !isSelected) {
+                        const sameRow = sel.r === r;
+                        const sameCol = sel.c === c;
+                        const sameBox = Math.floor(sel.r / 3) === Math.floor(r / 3) &&
+                                        Math.floor(sel.c / 3) === Math.floor(c / 3);
+                        if (sameRow || sameCol || sameBox) {
+                            cell.classList.add('cell-related');
+                        }
+                    }
+
+                    if (selectedVal !== 0 && val === selectedVal && !isSelected) {
+                        cell.classList.add('cell-same-num');
+                    }
+
+                    if (isSelected) {
+                        cell.classList.add('cell-selected');
+                    }
+
+                    if (val !== 0) {
+                        const span = document.createElement('span');
+                        span.className = 'cell-value ' + (isGiven ? 'cell-given' : 'cell-user');
+                        span.textContent = val;
+
+                        if (!isGiven && val !== gameState.solution[r][c]) {
+                            span.classList.add('cell-error-text');
+                            cell.classList.add('cell-error-bg');
+                        }
+                        cell.appendChild(span);
+                    } else {
+                        const cellNotes = gameState.notes[r][c];
+                        if (cellNotes && cellNotes.length > 0) {
+                            const notesGrid = document.createElement('div');
+                            notesGrid.className = 'notes-grid';
+                            for (let n = 1; n <= 9; n++) {
+                                const noteEl = document.createElement('div');
+                                noteEl.className = 'note-num';
+                                noteEl.textContent = cellNotes.includes(n) ? n : '';
+                                if (selectedVal === n && selectedVal !== 0) {
+                                    noteEl.style.color = 'var(--text-user)';
+                                    noteEl.style.fontWeight = '700';
+                                }
+                                notesGrid.appendChild(noteEl);
+                            }
+                            cell.appendChild(notesGrid);
+                        }
+                    }
+
+                    cell.addEventListener('click', () => selectCell(r, c));
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function selectCell(r, c) {
+            if (gameState.paused) return;
+            gameState.selected = { r, c };
+            renderBoard();
+        }
+
+        function renderNumpad() {
+            const numpad = document.getElementById('numpad');
+            numpad.innerHTML = '';
+
+            const counts = Array(10).fill(0);
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const v = gameState.board[r][c];
+                    if (v !== 0 && v === gameState.solution[r][c]) {
+                        counts[v]++;
+                    }
+                }
+            }
+
+            for (let num = 1; num <= 9; num++) {
+                const remaining = 9 - counts[num];
+                const btn = document.createElement('button');
+                btn.className = 'btn-surface py-2.5 rounded-xl flex flex-col items-center justify-center transition';
+                if (remaining <= 0) {
+                    btn.style.opacity = '0.28';
+                }
+
+                btn.innerHTML = `
+                    <span class="text-lg font-medium leading-none">${num}</span>
+                    <span class="text-[9px] mono opacity-50 mt-1">${remaining > 0 ? remaining : '✓'}</span>
+                `;
+                btn.addEventListener('click', () => handleNumberInput(num));
+                numpad.appendChild(btn);
+            }
+        }
+
+        function handleNumberInput(num) {
+            if (!gameState || gameState.paused || !gameState.selected) return;
+            const { r, c } = gameState.selected;
+
+            if (gameState.initial[r][c] !== 0) return;
+
+            pushHistory();
+
+            if (gameState.notesMode) {
+                if (gameState.board[r][c] !== 0) {
+                    gameState.board[r][c] = 0;
+                }
+                const idx = gameState.notes[r][c].indexOf(num);
+                if (idx > -1) {
+                    gameState.notes[r][c].splice(idx, 1);
+                } else {
+                    gameState.notes[r][c].push(num);
+                    gameState.notes[r][c].sort();
+                }
+                renderBoard();
+                saveProfile();
+                return;
+            }
+
+            if (gameState.board[r][c] === num) {
+                gameState.board[r][c] = 0;
+                renderBoard();
+                renderNumpad();
+                saveProfile();
+                return;
+            }
+
+            gameState.board[r][c] = num;
+            gameState.notes[r][c] = [];
+
+            if (num === gameState.solution[r][c]) {
+                clearPeerNotes(r, c, num);
+                renderBoard();
+                renderNumpad();
+                animateCellPop(r, c);
+                checkVictory();
+            } else {
+                renderBoard();
+                animateCellShake(r, c);
+                handleMistake();
+            }
+
+            saveProfile();
+        }
+
+        function clearPeerNotes(row, col, num) {
+            const boxR = Math.floor(row / 3) * 3;
+            const boxC = Math.floor(col / 3) * 3;
+
+            for (let i = 0; i < 9; i++) {
+                gameState.notes[row][i] = gameState.notes[row][i].filter(n => n !== num);
+                gameState.notes[i][col] = gameState.notes[i][col].filter(n => n !== num);
+            }
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    gameState.notes[boxR + i][boxC + j] = gameState.notes[boxR + i][boxC + j].filter(n => n !== num);
+                }
+            }
+        }
+
+        function handleMistake() {
+            if (gameState.shieldActive) {
+                gameState.shieldActive = false;
+                updateShieldUI();
+                showToast('Mistake Blocked by Shield!');
+                return;
+            }
+
+            gameState.mistakes++;
+            updateStatusHeader();
+
+            if (gameState.mistakes >= gameState.maxMistakes) {
+                triggerGameOver();
+            }
+        }
+
+        function animateCellPop(r, c) {
+            const idx = r * 9 + c;
+            const cell = document.getElementById('sudoku-board').children[idx];
+            if (cell) cell.classList.add('animate-pop');
+        }
+
+        function animateCellShake(r, c) {
+            const idx = r * 9 + c;
+            const cell = document.getElementById('sudoku-board').children[idx];
+            if (cell) cell.classList.add('animate-shake');
+        }
+
+        /* ==========================================================================
+           7. TOOLBAR ACTIONS (UNDO, ERASE, NOTES, HINT)
+           ========================================================================== */
+        function pushHistory() {
+            gameState.history.push({
+                board: gameState.board.map(row => [...row]),
+                notes: gameState.notes.map(row => row.map(cell => [...cell]))
+            });
+            if (gameState.history.length > 30) gameState.history.shift();
+        }
+
+        function undoMove() {
+            if (!gameState || gameState.paused || gameState.history.length === 0) return;
+            const prev = gameState.history.pop();
+            gameState.board = prev.board;
+            gameState.notes = prev.notes;
+            renderBoard();
+            renderNumpad();
+            saveProfile();
+        }
+
+        function eraseCell() {
+            if (!gameState || gameState.paused || !gameState.selected) return;
+            const { r, c } = gameState.selected;
+            if (gameState.initial[r][c] !== 0) return;
+
+            pushHistory();
+            gameState.board[r][c] = 0;
+            gameState.notes[r][c] = [];
+            renderBoard();
+            renderNumpad();
+            saveProfile();
+        }
+
+        function toggleNotesMode() {
+            if (!gameState || gameState.paused) return;
+            gameState.notesMode = !gameState.notesMode;
+            updateNotesButtonUI();
+        }
+
+        function updateNotesButtonUI() {
+            const btn = document.getElementById('notes-btn');
+            const badge = document.getElementById('notes-badge');
+            if (gameState.notesMode) {
+                btn.classList.remove('btn-surface');
+                btn.classList.add('btn-accent');
+                badge.textContent = 'ON';
+                badge.style.opacity = '1';
+            } else {
+                btn.classList.remove('btn-accent');
+                btn.classList.add('btn-surface');
+                badge.textContent = 'OFF';
+                badge.style.opacity = '0.6';
+            }
+        }
+
+        function useHint() {
+            if (!gameState || gameState.paused || !gameState.selected) return;
+            if (userProfile.hints <= 0) {
+                showToast('No Hints Left • Buy in Rewards');
+                return;
+            }
+
+            const { r, c } = gameState.selected;
+            if (gameState.board[r][c] === gameState.solution[r][c]) {
+                showToast('Cell Already Solved');
+                return;
+            }
+
+            pushHistory();
+            userProfile.hints--;
+            const correctNum = gameState.solution[r][c];
+            gameState.board[r][c] = correctNum;
+            gameState.notes[r][c] = [];
+            clearPeerNotes(r, c, correctNum);
+
+            updateStatusHeader();
+            renderBoard();
+            renderNumpad();
+            animateCellPop(r, c);
+            saveProfile();
+            checkVictory();
+        }
+
+        function updateStatusHeader() {
+            document.getElementById('mistakes-display').textContent = `${gameState.mistakes} / ${gameState.maxMistakes}`;
+            document.getElementById('timer-display').textContent = formatTime(gameState.seconds);
+            document.getElementById('hint-count-badge').textContent = userProfile.hints;
+        }
+
+        function updateShieldUI() {
+            const badge = document.getElementById('shield-badge');
+            if (gameState.shieldActive) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        /* ==========================================================================
+           8. VICTORY, GAME OVER & REWARD CALCULATIONS
+           ========================================================================== */
+        function triggerPartyEffect() {
+            const boardEl = document.getElementById('sudoku-board');
+            if (boardEl && boardEl.children.length === 81) {
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        const cell = boardEl.children[r * 9 + c];
+                        setTimeout(() => {
+                            cell.classList.add('animate-victory-cell');
+                        }, (r + c) * 45);
+                    }
+                }
+            }
+
+            const canvas = document.getElementById('party-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.classList.remove('hidden');
+
+            const colors = ['#60a5fa', '#34d399', '#fbbf24', '#fb7185', '#a78bfa', '#f472b6'];
+            const particles = [];
+
+            for (let i = 0; i < 130; i++) {
+                const angle = (Math.random() * Math.PI) - Math.PI;
+                const speed = 7 + Math.random() * 11;
+                particles.push({
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.65,
+                    vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 6,
+                    vy: Math.sin(angle) * speed - Math.random() * 4,
+                    size: 5 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    shape: Math.random() > 0.4 ? 'rect' : 'circle',
+                    alpha: 1
+                });
+            }
+
+            let frame = 0;
+            function animateParty() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.32;
+                    p.vx *= 0.985;
+                    p.rotation += p.vRot;
+
+                    if (frame > 90) {
+                        p.alpha -= 0.018;
+                    }
+
+                    if (p.alpha > 0 && p.y < canvas.height + 30) {
+                        alive = true;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rotation * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        if (p.shape === 'rect') {
+                            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        } else {
+                            ctx.beginPath();
+                            ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                }
+
+                frame++;
+                if (alive && frame < 180) {
+                    requestAnimationFrame(animateParty);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    canvas.classList.add('hidden');
+                }
+            }
+
+            requestAnimationFrame(animateParty);
+        }
+
+        function checkVictory() {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (gameState.board[r][c] !== gameState.solution[r][c]) {
+                        return;
+                    }
+                }
+            }
+
+            stopTimer();
+            const diff = DIFFICULTIES[gameState.difficulty];
+            const flawlessBonus = gameState.mistakes === 0 ? Math.round(diff.basePoints * 0.25) : 0;
+            const totalEarned = diff.basePoints + flawlessBonus;
+
+            userProfile.points += totalEarned;
+            userProfile.xp += totalEarned;
+            userProfile.wins += 1;
+            userProfile.streak += 1;
+
+            if (userProfile.bestTime === null || gameState.seconds < userProfile.bestTime) {
+                userProfile.bestTime = gameState.seconds;
+            }
+
+            const completedDiff = gameState.difficulty;
+            const elapsed = gameState.seconds;
+            gameState = null;
+            saveProfile();
+
+            triggerPartyEffect();
+
+            setTimeout(() => {
+                document.getElementById('endgame-icon').textContent = '🎉';
+                document.getElementById('endgame-title').textContent = 'Puzzle Solved';
+                document.getElementById('endgame-subtitle').textContent = flawlessBonus > 0
+                    ? `Flawless Run! (+${flawlessBonus} Bonus PTS)`
+                    : 'Well played.';
+                document.getElementById('endgame-rewards').classList.remove('hidden');
+                document.getElementById('endgame-time').textContent = formatTime(elapsed);
+                document.getElementById('endgame-points').textContent = `+${totalEarned} PTS`;
+                document.getElementById('endgame-xp').textContent = `+${totalEarned} XP`;
+
+                const primaryBtn = document.getElementById('endgame-primary-btn');
+                primaryBtn.textContent = 'Play Next Puzzle';
+                primaryBtn.onclick = () => {
+                    document.getElementById('endgame-modal').classList.add('hidden');
+                    startNewGame(completedDiff);
+                };
+
+                document.getElementById('endgame-modal').classList.remove('hidden');
+            }, 650);
+        }
+
+        function triggerGameOver() {
+            stopTimer();
+            const failedDiff = gameState.difficulty;
+            userProfile.streak = 0;
+            gameState = null;
+            saveProfile();
+
+            document.getElementById('endgame-icon').textContent = '✕';
+            document.getElementById('endgame-title').textContent = 'Out of Mistakes';
+            document.getElementById('endgame-subtitle').textContent = 'Too many incorrect placements for this difficulty.';
+            document.getElementById('endgame-rewards').classList.add('hidden');
+
+            const primaryBtn = document.getElementById('endgame-primary-btn');
+            primaryBtn.textContent = 'Try Again';
+            primaryBtn.onclick = () => {
+                document.getElementById('endgame-modal').classList.add('hidden');
+                startNewGame(failedDiff);
+            };
+
+            document.getElementById('endgame-modal').classList.remove('hidden');
+        }
+
+        function closeEndgameToMenu() {
+            document.getElementById('endgame-modal').classList.add('hidden');
+            returnToMenu();
+        }
+
+        /* ==========================================================================
+           9. MAIN MENU UI, SHOP & STATS MODALS
+           ========================================================================== */
+        function updateMenuUI() {
+            document.getElementById('menu-points').textContent = userProfile.points;
+
+            let currentRank = RANKS[0];
+            let nextRank = null;
+            for (let i = 0; i < RANKS.length; i++) {
+                if (userProfile.xp >= RANKS[i].minXp) {
+                    currentRank = RANKS[i];
+                    nextRank = RANKS[i + 1] || null;
+                }
+            }
+
+            document.getElementById('rank-title').textContent = currentRank.name;
+            if (nextRank) {
+                const range = nextRank.minXp - currentRank.minXp;
+                const progress = userProfile.xp - currentRank.minXp;
+                const pct = Math.min(100, Math.round((progress / range) * 100));
+                document.getElementById('rank-xp-text').textContent = `${userProfile.xp} / ${nextRank.minXp} XP`;
+                document.getElementById('rank-progress-bar').style.width = `${pct}%`;
+            } else {
+                document.getElementById('rank-xp-text').textContent = `${userProfile.xp} XP (MAX)`;
+                document.getElementById('rank-progress-bar').style.width = '100%';
+            }
+
+            const resumeContainer = document.getElementById('resume-container');
+            if (userProfile.activeGame) {
+                resumeContainer.classList.remove('hidden');
+                const g = userProfile.activeGame;
+                document.getElementById('resume-meta').textContent =
+                    `${DIFFICULTIES[g.difficulty].label} • ${formatTime(g.seconds)} • ${g.mistakes}/${g.maxMistakes} Mistakes`;
+            } else {
+                resumeContainer.classList.add('hidden');
+            }
+        }
+
+        function openShopModal() {
+            renderShop();
+            document.getElementById('shop-modal').classList.remove('hidden');
+        }
+
+        function closeShopModal() {
+            document.getElementById('shop-modal').classList.add('hidden');
+            updateMenuUI();
+        }
+
+        function renderShop() {
+            document.getElementById('shop-points').textContent = userProfile.points;
+            document.getElementById('shop-hints-owned').textContent = `(Owned: ${userProfile.hints})`;
+            document.getElementById('shop-shields-owned').textContent = `(Owned: ${userProfile.shields})`;
+
+            const list = document.getElementById('palette-list');
+            list.innerHTML = '';
+
+            PALETTES.forEach(p => {
+                const unlocked = userProfile.unlockedPalettes.includes(p.id);
+                const active = userProfile.activePalette === p.id;
+
+                const row = document.createElement('div');
+                row.className = 'btn-surface p-3.5 rounded-2xl flex items-center justify-between';
+
+                let actionBtn = '';
+                if (active) {
+                    actionBtn = `<span class="px-3 py-1.5 rounded-xl text-xs font-semibold opacity-60">Equipped</span>`;
+                } else if (unlocked) {
+                    actionBtn = `<button onclick="equipPalette('${p.id}')" class="btn-surface px-3.5 py-2 rounded-xl text-xs font-semibold">Equip</button>`;
+                } else {
+                    actionBtn = `<button onclick="buyPalette('${p.id}', ${p.cost})" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-semibold mono">${p.cost} PTS</button>`;
+                }
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-5 h-5 rounded-full inline-block shrink-0" style="background-color: ${p.swatch};"></span>
+                        <span class="text-sm font-medium">${p.name}</span>
+                    </div>
+                    ${actionBtn}
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function buyItem(type, cost) {
+            if (userProfile.points < cost) {
+                showToast('Not Enough Points');
+                return;
+            }
+            userProfile.points -= cost;
+            if (type === 'hint') userProfile.hints++;
+            if (type === 'shield') userProfile.shields++;
+            saveProfile();
+            renderShop();
+            showToast(type === 'hint' ? '+1 Smart Hint Purchased' : '+1 Mistake Shield Purchased');
+        }
+
+        function buyPalette(id, cost) {
+            if (userProfile.points < cost) {
+                showToast('Not Enough Points');
+                return;
+            }
+            userProfile.points -= cost;
+            userProfile.unlockedPalettes.push(id);
+            userProfile.activePalette = id;
+            applyTheme();
+            saveProfile();
+            renderShop();
+            showToast('Theme Unlocked & Equipped');
+        }
+
+        function equipPalette(id) {
+            userProfile.activePalette = id;
+            applyTheme();
+            saveProfile();
+            renderShop();
+        }
+
+        function openStatsModal() {
+            document.getElementById('stat-wins').textContent = userProfile.wins;
+            document.getElementById('stat-xp').textContent = userProfile.xp;
+            document.getElementById('stat-streak').textContent = userProfile.streak;
+            document.getElementById('stat-best-time').textContent = userProfile.bestTime !== null
+                ? formatTime(userProfile.bestTime)
+                : '--:--';
+            document.getElementById('stats-modal').classList.remove('hidden');
+        }
+
+        function closeStatsModal() {
+            document.getElementById('stats-modal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameState || gameState.paused) return;
+            if (e.key >= '1' && e.key <= '9') {
+                handleNumberInput(parseInt(e.key, 10));
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                eraseCell();
+            } else if (e.key.toLowerCase() === 'n') {
+                toggleNotesMode();
+            } else if (e.key === 'ArrowUp' && gameState.selected.r > 0) {
+                selectCell(gameState.selected.r - 1, gameState.selected.c);
+            } else if (e.key === 'ArrowDown' && gameState.selected.r < 8) {
+                selectCell(gameState.selected.r + 1, gameState.selected.c);
+            } else if (e.key === 'ArrowLeft' && gameState.selected.c > 0) {
+                selectCell(gameState.selected.r, gameState.selected.c - 1);
+            } else if (e.key === 'ArrowRight' && gameState.selected.c < 8) {
+                selectCell(gameState.selected.r, gameState.selected.c + 1);
+            }
+        });
+
+        window.onload = loadProfile;
+    </script>
+</body>
+</html>
